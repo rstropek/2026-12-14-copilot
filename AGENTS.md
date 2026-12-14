@@ -37,6 +37,8 @@ cd SolarWeb && npm run format      # format web files
   `core/send.ts`. Reload the affected resources after writing.
 - Add packages with `dotnet package add` or `npm install`, never by editing project files.
 - Raw colors, fonts and sizes live only in `SolarWeb/src/styles/tokens.css`; native elements are styled once in `base.css`.
+- Panel layout rules (on the roof face, no overlap, touching allowed) exist twice: `SolarLogic/Projects/PanelArea.cs`
+  checks on save, `SolarWeb/src/app/projects/editor/geometry.ts` paints panels red. Change both.
 - .NET, Angular and libraries may be newer than your training data. Look things up instead of guessing:
   `npx @microsoft/learn-cli` for Microsoft, the `angular-developer` skill for Angular, `npx ctx7` for everything else.
 

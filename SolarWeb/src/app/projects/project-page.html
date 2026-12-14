@@ -78,8 +78,13 @@
         @if (pendingHouse(); as pending) {
           <div class="confirmation" role="group" aria-labelledby="confirmation-text">
             <p id="confirmation-text">
-              Beim Wechsel zu „{{ pending.name }}“ werden alle
-              {{ projectForm.panels.length }} Module entfernt.
+              Beim Wechsel zu „{{ pending.name }}“ werden
+              @if (projectForm.panels.length === 1) {
+                das Modul
+              } @else {
+                alle {{ projectForm.panels.length }} Module
+              }
+              entfernt.
             </p>
             <button type="button" #confirmHouse (click)="changeHouse(pending.id)">
               Haus wechseln und Module entfernen
@@ -90,123 +95,49 @@
           </div>
         }
 
-        <h2 id="panels-heading">Module</h2>
-        <table aria-labelledby="panels-heading">
-          <thead>
-            <tr>
-              <th scope="col" id="column-number">Nr.</th>
-              <th scope="col" id="column-type">Modul</th>
-              <th scope="col" id="column-roof">Dachfläche</th>
-              <th scope="col" id="column-x">x (mm)</th>
-              <th scope="col" id="column-y">y (mm)</th>
-              <th scope="col" id="column-orientation">Ausrichtung</th>
-              <th scope="col">Aktionen</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (panel of projectForm.panels; track $index; let index = $index) {
-              <tr>
-                <th scope="row" [id]="'panel-' + index">{{ index + 1 }}</th>
-                <td>
-                  <select
-                    [formField]="panel.panelTypeId"
-                    [attr.aria-labelledby]="'column-type panel-' + index"
-                    [attr.aria-describedby]="'panel-' + index + '-type-errors'"
-                    [attr.aria-invalid]="panel.panelTypeId().invalid()"
-                  >
-                    @for (panelType of panelTypeList(); track panelType.id) {
-                      <option [value]="panelType.id">{{ panelType.name }}</option>
-                    }
-                  </select>
-                  <span [id]="'panel-' + index + '-type-errors'" class="field-errors">
-                    @for (error of panel.panelTypeId().errors(); track $index) {
-                      {{ error.message }}
-                    }
-                  </span>
-                </td>
-                <td>
-                  <select
-                    [formField]="panel.roofFaceId"
-                    [attr.aria-labelledby]="'column-roof panel-' + index"
-                    [attr.aria-describedby]="'panel-' + index + '-roof-errors'"
-                    [attr.aria-invalid]="panel.roofFaceId().invalid()"
-                  >
-                    @for (roofFace of house()?.roofFaces ?? []; track roofFace.id) {
-                      <option [value]="roofFace.id">{{ roofFace.name }}</option>
-                    }
-                  </select>
-                  <span [id]="'panel-' + index + '-roof-errors'" class="field-errors">
-                    @for (error of panel.roofFaceId().errors(); track $index) {
-                      {{ error.message }}
-                    }
-                  </span>
-                </td>
-                <td>
-                  <input
-                    type="number"
-                    [formField]="panel.xMm"
-                    [attr.aria-labelledby]="'column-x panel-' + index"
-                    [attr.aria-describedby]="'panel-' + index + '-x-errors'"
-                    [attr.aria-invalid]="panel.xMm().invalid()"
-                  />
-                  <span [id]="'panel-' + index + '-x-errors'" class="field-errors">
-                    @for (error of panel.xMm().errors(); track $index) {
-                      {{ error.message }}
-                    }
-                  </span>
-                </td>
-                <td>
-                  <input
-                    type="number"
-                    [formField]="panel.yMm"
-                    [attr.aria-labelledby]="'column-y panel-' + index"
-                    [attr.aria-describedby]="'panel-' + index + '-y-errors'"
-                    [attr.aria-invalid]="panel.yMm().invalid()"
-                  />
-                  <span [id]="'panel-' + index + '-y-errors'" class="field-errors">
-                    @for (error of panel.yMm().errors(); track $index) {
-                      {{ error.message }}
-                    }
-                  </span>
-                </td>
-                <td>
-                  <select
-                    [formField]="panel.orientation"
-                    [attr.aria-labelledby]="'column-orientation panel-' + index"
-                    [attr.aria-describedby]="'panel-' + index + '-orientation-errors'"
-                    [attr.aria-invalid]="panel.orientation().invalid()"
-                  >
-                    @for (orientation of orientations; track orientation.value) {
-                      <option [value]="orientation.value">{{ orientation.label }}</option>
-                    }
-                  </select>
-                  <span [id]="'panel-' + index + '-orientation-errors'" class="field-errors">
-                    @for (error of panel.orientation().errors(); track $index) {
-                      {{ error.message }}
-                    }
-                  </span>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    class="secondary"
-                    [attr.aria-label]="'Modul ' + (index + 1) + ' entfernen'"
-                    (click)="removePanel(index)"
-                  >
-                    Entfernen
-                  </button>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="7">Auf diesem Haus sind noch keine Module platziert.</td>
-              </tr>
+        <h2>Module</h2>
+        @if (house(); as house) {
+          <div class="views">
+            <app-house-view
+              [house]="house"
+              [selectedRoofId]="selectedRoofId()"
+              [panels]="panelViews()"
+              [selectedPanelIndex]="selectedPanel()"
+              (roofSelected)="selectRoof($event)"
+            />
+            @if (selectedRoof(); as roof) {
+              <app-roof-editor
+                [roofName]="roof.name"
+                [outline]="selectedOutline() ?? []"
+                [panelTypes]="panelTypeList()"
+                [panels]="roofPanelViews()"
+                [selectedIndex]="selectedPanel()"
+                (placed)="place($event)"
+                (moved)="move($event)"
+                (turned)="turn($event)"
+                (removed)="remove($event)"
+                (selected)="selectedPanel.set($event)"
+              />
             }
-          </tbody>
-        </table>
+          </div>
+        }
+
+        @if (conflictCount() > 0) {
+          <p class="warning">
+            {{ conflictCount() }} {{ conflictCount() === 1 ? 'Modul ist' : 'Module sind' }} rot: Sie
+            überlappen andere oder liegen nicht ganz auf dem Dach. So kann das Projekt nicht
+            gespeichert werden.
+          </p>
+        }
+        @if (panelErrors().length > 0) {
+          <ul class="panel-errors" aria-label="Fehler bei Modulen">
+            @for (error of panelErrors(); track error.number) {
+              <li>Modul {{ error.number }}: {{ error.text }}</li>
+            }
+          </ul>
+        }
 
         <div class="buttons">
-          <button type="button" class="secondary" (click)="addPanel()">Modul hinzufügen</button>
           <button type="submit" [disabled]="pendingHouse()">Speichern</button>
         </div>
       </fieldset>

@@ -1,4 +1,5 @@
 using SolarLogic.Houses;
+using SolarLogic.Panels;
 using SolarLogic.Storage;
 
 namespace SolarLogic.Projects;
@@ -15,8 +16,8 @@ internal sealed record ProjectData(string Name, string? Customer, string HouseId
 internal readonly union ProjectDraftCheck(ProjectData, ProjectRejected);
 
 /// <summary>
-/// Rules for the values of a project. The messages are shown to the user. Whether panels overlap or fit on their
-/// roof face is not checked yet.
+/// Rules for the values of a project. The messages are shown to the user. Panels must lie completely on their roof
+/// face and must not overlap; touching is allowed.
 /// </summary>
 internal static class ProjectRules
 {
@@ -27,7 +28,7 @@ internal static class ProjectRules
     public const int MaxCoordinateMm = 100_000;
 
     public static ProjectDraftCheck Check(
-        ProjectDraft draft, IEnumerable<string> otherProjectNames, IReadOnlyList<House> houses, IReadOnlySet<string> panelTypeIds)
+        ProjectDraft draft, IEnumerable<string> otherProjectNames, IReadOnlyList<House> houses, IReadOnlyDictionary<string, PanelTypeData> panelTypes)
     {
         Dictionary<string, string[]> errors = [];
 
@@ -59,10 +60,15 @@ internal static class ProjectRules
         List<PlacedPanel> panels = [];
         for (int index = 0; index < panelDrafts.Count; index++)
         {
-            if (CheckPanel(errors, $"{nameof(ProjectDraft.Panels)}[{index}].", panelDrafts[index], house, panelTypeIds) is { } panel)
+            if (CheckPanel(errors, $"{nameof(ProjectDraft.Panels)}[{index}].", panelDrafts[index], house, panelTypes) is { } panel)
             {
                 panels.Add(panel);
             }
+        }
+
+        if (house is not null && panels.Count == panelDrafts.Count)
+        {
+            CheckLayout(errors, house, panels, panelTypes);
         }
 
         return errors.Count == 0 && house is not null
@@ -72,14 +78,14 @@ internal static class ProjectRules
 
     /// <summary>The panel, or null if it breaks a rule. Without a known house, the roof face is not checked.</summary>
     private static PlacedPanel? CheckPanel(
-        Dictionary<string, string[]> errors, string prefix, PlacedPanelDraft draft, House? house, IReadOnlySet<string> panelTypeIds)
+        Dictionary<string, string[]> errors, string prefix, PlacedPanelDraft draft, House? house, IReadOnlyDictionary<string, PanelTypeData> panelTypes)
     {
         int errorCount = errors.Count;
 
         AddError(errors, prefix + nameof(PlacedPanelDraft.PanelTypeId), draft.PanelTypeId switch
         {
             null or "" => "Bitte wählen Sie ein Modul.",
-            string id when !panelTypeIds.Contains(id) => "Dieses Modul gibt es nicht.",
+            string id when !panelTypes.ContainsKey(id) => "Dieses Modul gibt es nicht.",
             _ => null,
         });
         AddError(errors, prefix + nameof(PlacedPanelDraft.RoofFaceId), draft.RoofFaceId switch
@@ -99,6 +105,35 @@ internal static class ProjectRules
             && draft is { PanelTypeId: string panelTypeId, RoofFaceId: string roofFaceId, XMm: int x, YMm: int y, Orientation: PanelOrientation o }
             ? new PlacedPanel(panelTypeId, roofFaceId, x, y, o)
             : null;
+    }
+
+    /// <summary>Only for panels with valid values: their indexes are the indexes of the draft.</summary>
+    private static void CheckLayout(
+        Dictionary<string, string[]> errors, House house, List<PlacedPanel> panels, IReadOnlyDictionary<string, PanelTypeData> panelTypes)
+    {
+        PanelArea[] areas = [.. panels.Select(panel => PanelArea.Of(panel, panelTypes[panel.PanelTypeId].WidthMm, panelTypes[panel.PanelTypeId].HeightMm))];
+        Dictionary<string, IReadOnlyList<Point2>> outlines = house.RoofFaces.ToDictionary(static face => face.Id, house.Outline, StringComparer.Ordinal);
+        for (int index = 0; index < panels.Count; index++)
+        {
+            List<string> messages = [];
+            if (!areas[index].IsInside(outlines[panels[index].RoofFaceId]))
+            {
+                messages.Add("Das Modul liegt nicht vollständig auf der Dachfläche.");
+            }
+
+            int[] overlapping = [.. Enumerable.Range(0, panels.Count).Where(other =>
+                other != index && panels[other].RoofFaceId == panels[index].RoofFaceId && areas[other].Overlaps(areas[index]))];
+            if (overlapping.Length > 0)
+            {
+                string numbers = string.Join(", ", overlapping.Select(static other => other + 1));
+                messages.Add(overlapping.Length == 1 ? $"Das Modul überlappt Modul {numbers}." : $"Das Modul überlappt die Module {numbers}.");
+            }
+
+            if (messages.Count > 0)
+            {
+                errors[$"{nameof(ProjectDraft.Panels)}[{index}]"] = [.. messages];
+            }
+        }
     }
 
     private static string? CoordinateError(int? value, string axis)

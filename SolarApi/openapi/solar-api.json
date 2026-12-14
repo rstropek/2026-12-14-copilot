@@ -10,7 +10,7 @@
         "tags": [
           "Houses"
         ],
-        "summary": "Lists all houses with their roof faces, sorted by name. Houses are read-only.",
+        "summary": "Lists all houses with their 3D model, sorted by name. Houses are read-only.",
         "operationId": "ListHouses",
         "responses": {
           "200": {
@@ -390,11 +390,18 @@
   },
   "components": {
     "schemas": {
-      "HouseResponse": {
+      "FaceKind": {
+        "enum": [
+          "Wall",
+          "Roof"
+        ]
+      },
+      "HouseFaceResponse": {
         "required": [
           "id",
           "name",
-          "roofFaces"
+          "kind",
+          "vertices"
         ],
         "type": "object",
         "properties": {
@@ -404,14 +411,52 @@
           "name": {
             "type": "string"
           },
-          "roofFaces": {
+          "kind": {
+            "$ref": "#/components/schemas/FaceKind"
+          },
+          "vertices": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RoofFaceResponse"
+              "type": "integer",
+              "format": "int32"
             }
           }
         },
-        "description": "A house with the roof faces panels can be placed on."
+        "description": "A flat, convex face: indexes into `Vertices`, counter-clockwise from outside. The first two vertices of a\nroof face are its eave, from left to right as seen from outside."
+      },
+      "HouseResponse": {
+        "required": [
+          "id",
+          "name",
+          "vertices",
+          "faces"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vertices": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HouseFaceResponse"
+            }
+          }
+        },
+        "description": "A 3D model of a house, as described in `data/houses/README.md`: `Vertices` are `[x, y, z]` in mm\n(x → east, y → north, z → up). Panels can be placed on the faces of kind `Roof`."
       },
       "HttpValidationProblemDetails": {
         "type": "object",
@@ -793,21 +838,6 @@
           }
         },
         "description": "A project in the list. `PowerKwp` is the sum of all its panels."
-      },
-      "RoofFaceResponse": {
-        "required": [
-          "id",
-          "name"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        }
       }
     }
   },

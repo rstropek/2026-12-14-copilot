@@ -45,17 +45,20 @@ public sealed class ProjectEndpointsTests : IDisposable
     }
 
     [Fact]
-    public async Task ListHouses_ReturnsOnlyTheRoofFaces()
+    public async Task ListHouses_ReturnsVerticesAsArraysAndKindsAsText()
     {
-        House house = new("flat-roof", "Flachdachhaus", [],
-            [new HouseFace("wall-south", "Wand Süd", FaceKind.Wall, []), new HouseFace("roof", "Flachdach", FaceKind.Roof, [])]);
+        House house = new("tent", "Zelt", [new(0, 0, 0), new(1000, 0, 0), new(500, 0, 800)],
+            [new HouseFace("wall", "Wand", FaceKind.Wall, [0, 1, 2]), new HouseFace("roof", "Dach", FaceKind.Roof, [2, 1, 0])]);
         _houses.Setup(static h => h.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync([house]);
 
-        HouseResponse[]? response = await _client.GetFromJsonAsync<HouseResponse[]>("/api/houses", _cancellationToken);
+        using HttpResponseMessage response = await _client.GetAsync("/api/houses", _cancellationToken);
 
-        HouseResponse flatRoof = Assert.Single(response ?? []);
-        Assert.Equal(("flat-roof", "Flachdachhaus"), (flatRoof.Id, flatRoof.Name));
-        Assert.Equal([new RoofFaceResponse("roof", "Flachdach")], flatRoof.RoofFaces);
+        JsonElement tent = (await JsonAsync(response))[0];
+        Assert.Equal(("tent", "Zelt"), (tent.GetProperty("id").GetString(), tent.GetProperty("name").GetString()));
+        Assert.Equal("[[0,0,0],[1000,0,0],[500,0,800]]", tent.GetProperty("vertices").GetRawText());
+        Assert.Equal(
+            /*lang=json,strict*/ """{"id":"roof","name":"Dach","kind":"Roof","vertices":[2,1,0]}""",
+            tent.GetProperty("faces")[1].GetRawText());
     }
 
     [Fact]

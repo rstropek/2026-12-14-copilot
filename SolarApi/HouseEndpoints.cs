@@ -4,16 +4,25 @@ using SolarLogic.Houses;
 
 namespace SolarApi;
 
-/// <summary>A house with the roof faces panels can be placed on.</summary>
-public sealed record HouseResponse(string Id, string Name, RoofFaceResponse[] RoofFaces)
+/// <summary>
+/// A 3D model of a house, as described in <c>data/houses/README.md</c>: <c>Vertices</c> are <c>[x, y, z]</c> in mm
+/// (x → east, y → north, z → up). Panels can be placed on the faces of kind <c>Roof</c>.
+/// </summary>
+public sealed record HouseResponse(string Id, string Name, int[][] Vertices, HouseFaceResponse[] Faces)
 {
     public static HouseResponse From(House house)
     {
-        return new(house.Id, house.Name, [.. house.RoofFaces.Select(static face => new RoofFaceResponse(face.Id, face.Name))]);
+        return new(house.Id, house.Name,
+            [.. house.Vertices.Select(static v => new[] { v.X, v.Y, v.Z })],
+            [.. house.Faces.Select(static face => new HouseFaceResponse(face.Id, face.Name, face.Kind, [.. face.Vertices]))]);
     }
 }
 
-public sealed record RoofFaceResponse(string Id, string Name);
+/// <summary>
+/// A flat, convex face: indexes into <c>Vertices</c>, counter-clockwise from outside. The first two vertices of a
+/// roof face are its eave, from left to right as seen from outside.
+/// </summary>
+public sealed record HouseFaceResponse(string Id, string Name, FaceKind Kind, int[] Vertices);
 
 public static class HouseEndpoints
 {
@@ -25,7 +34,7 @@ public static class HouseEndpoints
 
             group.MapGet("/", ListHouses)
                 .WithName("ListHouses")
-                .WithSummary("Lists all houses with their roof faces, sorted by name. Houses are read-only.");
+                .WithSummary("Lists all houses with their 3D model, sorted by name. Houses are read-only.");
 
             return api;
         }

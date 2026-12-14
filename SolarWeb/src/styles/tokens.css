@@ -28,6 +28,18 @@
   --color-action-text: var(--white);
   --color-error: var(--error-red);
 
+  /* House editor: 3D view and 2D roof */
+  --color-ground: #e3e5e1;
+  --color-wall: #ece6da;
+  --color-roof: #9c5a43;
+  --color-roof-alternate: #b8735a;
+  --color-roof-selected: #e8a33d;
+  --color-panel: #1f3a5f;
+  --color-panel-selected: #3d6fb0;
+  --color-panel-conflict: var(--error-red);
+  --color-panel-text: var(--white);
+  --color-edge: var(--earth-grey);
+
   /* Typography */
   --font-headline: 'Frank Ruhl Libre Variable', 'Times New Roman', serif;
   --font-text: 'Work Sans Variable', system-ui, sans-serif;
@@ -44,6 +56,9 @@
   --space-8: 2rem;
   --corner-radius: 6px;
   --line-width: 1px;
+  --line-width-strong: 2px;
+  --line-width-selected: 3px;
   --width-side-panel: 22rem;
   --width-number-input: 8rem;
+  --height-editor-view: 36rem;
 }
