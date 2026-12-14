@@ -22,7 +22,7 @@ public sealed class ProjectEndpointsTests : IDisposable
         [new PlacedPanel("standard-430", "roof-south", 500, 2300, PanelOrientation.Landscape)]);
 
     private readonly Mock<IProjectCatalog> _catalog = new(MockBehavior.Strict);
-    private readonly Mock<^> _houses = new(MockBehavior.Strict);
+    private readonly Mock<IHouseCatalog> _houses = new(MockBehavior.Strict);
     private readonly WebApplicationFactory<Program> _factory = new();
     private readonly HttpClient _client;
     private readonly CancellationToken _cancellationToken = TestContext.Current.CancellationToken;
