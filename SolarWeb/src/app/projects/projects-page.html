@@ -1,0 +1,125 @@
+<h1 id="projects-heading">Projekte</h1>
+@if (errorMessage(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+<p role="status">{{ status() }}</p>
+
+<div class="layout">
+  <table aria-labelledby="projects-heading">
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Kunde</th>
+        <th scope="col">Haus</th>
+        <th scope="col" class="number">Module</th>
+        <th scope="col" class="number">Leistung (kWp)</th>
+        <th scope="col">Aktionen</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (project of projectList(); track project.id) {
+        <tr>
+          <th scope="row">
+            <a [routerLink]="['/projekte', project.id]">{{ project.name }}</a>
+          </th>
+          <td>{{ project.customer }}</td>
+          <td>{{ project.houseName }}</td>
+          <td class="number">{{ project.panelCount | number }}</td>
+          <td class="number">{{ project.powerKwp | number: '1.2-3' }}</td>
+          <td>
+            @if (pendingDelete()?.id === project.id) {
+              <p>Wirklich löschen?</p>
+            }
+            <div class="actions">
+              @if (pendingDelete()?.id === project.id) {
+                <button
+                  type="button"
+                  #confirmDelete
+                  [disabled]="!canDelete()"
+                  (click)="remove(project)"
+                >
+                  Ja, löschen
+                </button>
+                <button type="button" class="secondary" (click)="pendingDelete.set(undefined)">
+                  Abbrechen
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="!canDelete()"
+                  (click)="pendingDelete.set(project)"
+                >
+                  Löschen
+                </button>
+              }
+            </div>
+          </td>
+        </tr>
+      } @empty {
+        @if (!projects.isLoading()) {
+          <tr>
+            <td colspan="6">Es sind noch keine Projekte angelegt.</td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+
+  <form [formRoot]="projectForm" aria-labelledby="form-heading">
+    <h2 id="form-heading">Neues Projekt</h2>
+
+    <label>
+      Name
+      <input
+        type="text"
+        [formField]="projectForm.name"
+        aria-describedby="name-errors"
+        [attr.aria-invalid]="projectForm.name().invalid()"
+      />
+    </label>
+    <span id="name-errors" class="field-errors">
+      @for (error of projectForm.name().errors(); track $index) {
+        {{ error.message }}
+      }
+    </span>
+
+    <label>
+      Kunde (optional)
+      <input
+        type="text"
+        [formField]="projectForm.customer"
+        aria-describedby="customer-errors"
+        [attr.aria-invalid]="projectForm.customer().invalid()"
+      />
+    </label>
+    <span id="customer-errors" class="field-errors">
+      @for (error of projectForm.customer().errors(); track $index) {
+        {{ error.message }}
+      }
+    </span>
+
+    <label>
+      Haus
+      <select
+        [formField]="projectForm.houseId"
+        aria-describedby="house-errors"
+        [attr.aria-invalid]="projectForm.houseId().invalid()"
+      >
+        <option value="">Bitte wählen</option>
+        @for (house of houseList(); track house.id) {
+          <option [value]="house.id">{{ house.name }}</option>
+        }
+      </select>
+    </label>
+    <span id="house-errors" class="field-errors">
+      @for (error of projectForm.houseId().errors(); track $index) {
+        {{ error.message }}
+      }
+    </span>
+
+    <div class="buttons">
+      <button type="submit" [disabled]="projectForm().submitting()">Anlegen</button>
+    </div>
+  </form>
+</div>

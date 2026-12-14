@@ -5,6 +5,30 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/houses": {
+      "get": {
+        "tags": [
+          "Houses"
+        ],
+        "summary": "Lists all houses with their roof faces, sorted by name. Houses are read-only.",
+        "operationId": "ListHouses",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HouseResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/panel-types": {
       "get": {
         "tags": [
@@ -157,8 +181,192 @@
         "tags": [
           "PanelTypes"
         ],
-        "summary": "Deletes a panel type.",
+        "summary": "Deletes a panel type. A panel type used in projects is not deleted (409, names the projects).",
         "operationId": "DeletePanelType",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Lists all projects with house name, number of panels and power, sorted by name.",
+        "operationId": "ListProjects",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectSummaryResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Creates a project. The id is derived from the name and never changes.",
+        "operationId": "CreateProject",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Gets one project with all its panels.",
+        "operationId": "GetProject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Replaces a project, including all its panels. The id stays the same.",
+        "operationId": "UpdateProject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Deletes a project.",
+        "operationId": "DeleteProject",
         "parameters": [
           {
             "name": "id",
@@ -182,6 +390,29 @@
   },
   "components": {
     "schemas": {
+      "HouseResponse": {
+        "required": [
+          "id",
+          "name",
+          "roofFaces"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roofFaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoofFaceResponse"
+            }
+          }
+        },
+        "description": "A house with the roof faces panels can be placed on."
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -226,6 +457,13 @@
             }
           }
         }
+      },
+      "PanelOrientation": {
+        "enum": [
+          "Portrait",
+          "Landscape"
+        ],
+        "description": "Portrait: the height of the panel type runs up the slope. Landscape: its width does. No 0 and no flags, so that\nneither a missing value nor a combination like \"Portrait, Landscape\" is a valid orientation."
       },
       "PanelTypeRequest": {
         "required": [
@@ -327,12 +565,261 @@
           }
         },
         "description": "A panel type. `EfficiencyPercent` is calculated, with one decimal."
+      },
+      "PlacedPanelRequest": {
+        "required": [
+          "panelTypeId",
+          "roofFaceId",
+          "xMm",
+          "yMm",
+          "orientation"
+        ],
+        "type": "object",
+        "properties": {
+          "panelTypeId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "roofFaceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "xMm": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "yMm": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "orientation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PanelOrientation"
+              }
+            ]
+          }
+        },
+        "description": "A panel on a roof face. `XMm` and `YMm` are its lower left corner on the roof face."
+      },
+      "PlacedPanelResponse": {
+        "required": [
+          "panelTypeId",
+          "roofFaceId",
+          "xMm",
+          "yMm",
+          "orientation"
+        ],
+        "type": "object",
+        "properties": {
+          "panelTypeId": {
+            "type": "string"
+          },
+          "roofFaceId": {
+            "type": "string"
+          },
+          "xMm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yMm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orientation": {
+            "$ref": "#/components/schemas/PanelOrientation"
+          }
+        },
+        "description": "A panel on a roof face. `XMm` and `YMm` are its lower left corner on the roof face."
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProjectRequest": {
+        "required": [
+          "name",
+          "customer",
+          "houseId",
+          "panels"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "customer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "houseId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "panels": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlacedPanelRequest"
+            }
+          }
+        },
+        "description": "Values of a project for create and update. Missing values are reported by the validation."
+      },
+      "ProjectResponse": {
+        "required": [
+          "id",
+          "name",
+          "customer",
+          "houseId",
+          "panels"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "customer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "houseId": {
+            "type": "string"
+          },
+          "panels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacedPanelResponse"
+            }
+          }
+        }
+      },
+      "ProjectSummaryResponse": {
+        "required": [
+          "id",
+          "name",
+          "customer",
+          "houseId",
+          "houseName",
+          "panelCount",
+          "powerKwp"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "customer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "houseId": {
+            "type": "string"
+          },
+          "houseName": {
+            "type": "string"
+          },
+          "panelCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "powerKwp": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A project in the list. `PowerKwp` is the sum of all its panels."
+      },
+      "RoofFaceResponse": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
       }
     }
   },
   "tags": [
     {
+      "name": "Houses"
+    },
+    {
       "name": "PanelTypes"
+    },
+    {
+      "name": "Projects"
     }
   ]
 }

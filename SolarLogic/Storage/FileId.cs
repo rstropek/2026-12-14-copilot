@@ -2,13 +2,13 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace SolarLogic.Panels;
+namespace SolarLogic.Storage;
 
 /// <summary>
-/// Ids of panel types. An id is also a file name, so only lowercase letters, digits and single hyphens are valid:
-/// no dots, no slashes, and no names that Windows reserves for devices.
+/// Ids of everything stored as a file: panel types, projects, houses. An id is also a file name, so only lowercase
+/// letters, digits and single hyphens are valid: no dots, no slashes, and no names that Windows reserves for devices.
 /// </summary>
-public static partial class PanelTypeId
+public static partial class FileId
 {
     public const int MaxLength = 100;
 

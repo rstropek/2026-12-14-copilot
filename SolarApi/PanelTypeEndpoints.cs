@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using Microsoft.AspNetCore.Http.HttpResults;
 
 using SolarLogic.Panels;
@@ -49,7 +47,8 @@ public static class PanelTypeEndpoints
                 .WithSummary("Changes a panel type. The id stays the same, even if the name changes.");
             group.MapDelete("/{id}", DeletePanelType)
                 .WithName("DeletePanelType")
-                .WithSummary("Deletes a panel type.");
+                .WithSummary("Deletes a panel type. A panel type used in projects is not deleted (409, names the projects).")
+                .ProducesProblem(StatusCodes.Status409Conflict);
 
             return api;
         }
@@ -78,7 +77,7 @@ public static class PanelTypeEndpoints
         {
             PanelType panelType => TypedResults.CreatedAtRoute(
                 PanelTypeResponse.From(panelType), "GetPanelType", new RouteValueDictionary { ["id"] = panelType.Id }),
-            PanelTypeRejected rejected => ToValidationProblem(rejected),
+            PanelTypeRejected rejected => ValidationProblems.From(rejected.Errors),
         };
     }
 
@@ -89,25 +88,29 @@ public static class PanelTypeEndpoints
         {
             PanelType panelType => TypedResults.Ok(PanelTypeResponse.From(panelType)),
             PanelTypeNotFound => TypedResults.NotFound(),
-            PanelTypeRejected rejected => ToValidationProblem(rejected),
+            PanelTypeRejected rejected => ValidationProblems.From(rejected.Errors),
         };
     }
 
-    internal static async Task<Results<NoContent, NotFound>> DeletePanelType(
+    internal static async Task<Results<NoContent, NotFound, ProblemHttpResult>> DeletePanelType(
         string id, IPanelCatalog catalog, CancellationToken cancellationToken)
     {
         return await catalog.DeleteAsync(id, cancellationToken) switch
         {
             PanelTypeDeleted => TypedResults.NoContent(),
             PanelTypeNotFound => TypedResults.NotFound(),
+            PanelTypeInUse inUse => TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Das Modul wird noch verwendet.",
+                detail: InUseMessage(inUse),
+                extensions: new Dictionary<string, object?> { ["projects"] = inUse.ProjectNames }),
         };
     }
 
-    // Keys are the JSON property names of the request, so the client can show each message at its field.
-    private static ValidationProblem ToValidationProblem(PanelTypeRejected rejected)
+    private static string InUseMessage(PanelTypeInUse inUse)
     {
-        return TypedResults.ValidationProblem(rejected.Errors.ToDictionary(
-            static error => JsonNamingPolicy.CamelCase.ConvertName(error.Key),
-            static error => error.Value));
+        string projects = string.Join(", ", inUse.ProjectNames.Select(static name => $"„{name}“"));
+        string where = inUse.ProjectNames.Count == 1 ? $"im Projekt {projects}" : $"in den Projekten {projects}";
+        return $"„{inUse.Name}“ wird {where} verwendet und kann nicht gelöscht werden.";
     }
 }

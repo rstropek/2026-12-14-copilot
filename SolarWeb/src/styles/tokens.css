@@ -43,5 +43,7 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
   --corner-radius: 6px;
+  --line-width: 1px;
   --width-side-panel: 22rem;
+  --width-number-input: 8rem;
 }

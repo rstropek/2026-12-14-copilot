@@ -1,5 +1,7 @@
 using System.Numerics;
 
+using SolarLogic.Storage;
+
 namespace SolarLogic.Panels;
 
 /// <summary>Validated values of a panel type, without id. Also the content of its file: the file name is the id.</summary>
@@ -27,7 +29,7 @@ internal static class PanelTypeRules
         {
             "" => "Bitte geben Sie einen Namen ein.",
             { Length: > MaxNameLength } => "Der Name darf höchstens 50 Zeichen lang sein.",
-            _ when PanelTypeId.FromName(name).Length == 0 => "Der Name muss mindestens einen Buchstaben oder eine Ziffer enthalten.",
+            _ when FileId.FromName(name).Length == 0 => "Der Name muss mindestens einen Buchstaben oder eine Ziffer enthalten.",
             _ when otherPanelTypes.Any(other => string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase))
                 => "Es gibt bereits ein Modul mit diesem Namen.",
             _ => null,

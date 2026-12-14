@@ -1,8 +1,8 @@
-using SolarLogic.Panels;
+using SolarLogic.Storage;
 
 namespace SolarTests.Logic;
 
-public sealed class PanelTypeIdTests
+public sealed class FileIdTests
 {
     [Theory]
     [InlineData("Standard 430", "standard-430")]
@@ -15,7 +15,7 @@ public sealed class PanelTypeIdTests
     [InlineData("!!!", "")]
     public void FromName_ReturnsSafeId(string name, string expected)
     {
-        Assert.Equal(expected, PanelTypeId.FromName(name));
+        Assert.Equal(expected, FileId.FromName(name));
     }
 
     [Theory]
@@ -36,12 +36,12 @@ public sealed class PanelTypeIdTests
     [InlineData("com1", false)]
     public void IsValid_AcceptsOnlyPlainFileNames(string id, bool expected)
     {
-        Assert.Equal(expected, PanelTypeId.IsValid(id));
+        Assert.Equal(expected, FileId.IsValid(id));
     }
 
     [Fact]
     public void IsValid_TooLong_ReturnsFalse()
     {
-        Assert.False(PanelTypeId.IsValid(new string('a', PanelTypeId.MaxLength + 1)));
+        Assert.False(FileId.IsValid(new string('a', FileId.MaxLength + 1)));
     }
 }

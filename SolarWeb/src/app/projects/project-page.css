@@ -1,0 +1,78 @@
+:host {
+  display: grid;
+  gap: var(--space-6);
+}
+
+form,
+.editor {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-6);
+}
+
+.editor {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.details {
+  display: flex;
+  align-items: start;
+  gap: var(--space-6);
+  margin: 0;
+  padding: var(--space-6);
+  border: 0;
+  border-radius: var(--corner-radius);
+  background: var(--color-surface);
+}
+
+.details legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-4);
+  font-family: var(--font-headline);
+  font-size: var(--font-size-h2);
+}
+
+.details .field {
+  display: grid;
+  gap: var(--space-1);
+  width: var(--width-side-panel);
+}
+
+.details label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--font-size-small);
+}
+
+.confirmation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--corner-radius);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 var(--line-width) var(--color-action);
+}
+
+td {
+  vertical-align: top;
+}
+
+td input {
+  width: var(--width-number-input);
+}
+
+.field-errors {
+  display: block;
+  min-height: var(--space-4);
+  color: var(--color-error);
+  font-size: var(--font-size-small);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-4);
+}

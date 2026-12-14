@@ -32,7 +32,8 @@ p {
   margin: 0;
 }
 
-input {
+input,
+select {
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-control-border);
   border-radius: var(--corner-radius);
@@ -41,8 +42,13 @@ input {
   font: inherit;
 }
 
-input[aria-invalid='true'] {
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
   border-color: var(--color-error);
+}
+
+a {
+  color: var(--color-action);
 }
 
 table {

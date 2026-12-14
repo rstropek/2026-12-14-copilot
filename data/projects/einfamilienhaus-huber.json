@@ -1,0 +1,91 @@
+{
+  "name": "Einfamilienhaus Huber",
+  "customer": "Familie Huber",
+  "houseId": "saddle-roof",
+  "panels": [
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 500,
+      "yMm": 500,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 1650,
+      "yMm": 500,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 2800,
+      "yMm": 500,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 3950,
+      "yMm": 500,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 5100,
+      "yMm": 500,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 6250,
+      "yMm": 500,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 500,
+      "yMm": 2300,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 1650,
+      "yMm": 2300,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 2800,
+      "yMm": 2300,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 3950,
+      "yMm": 2300,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 5100,
+      "yMm": 2300,
+      "orientation": "Portrait"
+    },
+    {
+      "panelTypeId": "standard-430",
+      "roofFaceId": "roof-south",
+      "xMm": 6250,
+      "yMm": 2300,
+      "orientation": "Portrait"
+    }
+  ]
+}

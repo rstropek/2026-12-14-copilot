@@ -160,6 +160,22 @@ public sealed class PanelTypeEndpointsTests : IDisposable
         Assert.Equal(expected, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(new[] { "Haus Huber" }, "„Standard 430“ wird im Projekt „Haus Huber“ verwendet und kann nicht gelöscht werden.")]
+    [InlineData(new[] { "Haus A", "Haus B" }, "„Standard 430“ wird in den Projekten „Haus A“, „Haus B“ verwendet und kann nicht gelöscht werden.")]
+    public async Task DeletePanelType_InUse_Returns409NamingTheProjects(string[] projectNames, string message)
+    {
+        _catalog.Setup(static c => c.DeleteAsync("standard-430", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeletePanelTypeResult(new PanelTypeInUse("standard-430", "Standard 430", projectNames)));
+
+        using HttpResponseMessage response = await _client.DeleteAsync("/api/panel-types/standard-430", _cancellationToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(_cancellationToken));
+        Assert.Equal(message, problem.RootElement.GetProperty("detail").GetString());
+        Assert.Equal(projectNames, problem.RootElement.GetProperty("projects").EnumerateArray().Select(static p => p.GetString()));
+    }
+
     public void Dispose()
     {
         _client.Dispose();

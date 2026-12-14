@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 
 using SolarLogic.Panels;
+using SolarLogic.Storage;
 
 namespace SolarTests.Logic;
 
@@ -9,13 +10,15 @@ public sealed class PanelCatalogTests : IDisposable
 {
     private readonly TemporaryFolder _temporaryFolder = new();
     private readonly string _folder;
+    private readonly DataFolder _data;
     private readonly PanelCatalog _catalog;
     private readonly CancellationToken _cancellationToken = TestContext.Current.CancellationToken;
 
     public PanelCatalogTests()
     {
         _folder = Path.Join(_temporaryFolder.Path, "panels");
-        _catalog = new PanelCatalog(_folder);
+        _data = new DataFolder(_temporaryFolder.Path);
+        _catalog = new PanelCatalog(_data);
     }
 
     private static PanelTypeDraft Draft(string? name = "Standard 430")
@@ -182,6 +185,31 @@ public sealed class PanelCatalogTests : IDisposable
         Assert.Equal(new PanelTypeNotFound("standard-430"), (await _catalog.DeleteAsync("standard-430", _cancellationToken)).Value);
     }
 
+    [Fact]
+    public async Task Delete_UsedInProjects_IsRefusedWithSortedProjectNames()
+    {
+        await _catalog.CreateAsync(Draft("Standard 430"), _cancellationToken);
+        await WriteProjectAsync("zweites-projekt", "Zweites Projekt", "standard-430");
+        await WriteProjectAsync("erstes-projekt", "erstes Projekt", "standard-430");
+        await WriteProjectAsync("anderes-modul", "Anderes Modul", "premium-460");
+
+        DeletePanelTypeResult result = await _catalog.DeleteAsync("standard-430", _cancellationToken);
+
+        PanelTypeInUse inUse = Assert.IsType<PanelTypeInUse>(result.Value);
+        Assert.Equal(("standard-430", "Standard 430"), (inUse.Id, inUse.Name));
+        Assert.Equal(["erstes Projekt", "Zweites Projekt"], inUse.ProjectNames);
+        Assert.True(File.Exists(Path.Join(_folder, "standard-430.json")));
+    }
+
+    private async Task WriteProjectAsync(string id, string name, string panelTypeId)
+    {
+        string projects = Path.Join(_temporaryFolder.Path, "projects");
+        Directory.CreateDirectory(projects);
+        string panel = $$"""{"panelTypeId":"{{panelTypeId}}","roofFaceId":"roof","xMm":0,"yMm":0,"orientation":"Portrait"}""";
+        await File.WriteAllTextAsync(
+            Path.Join(projects, id + ".json"), $$"""{"name":"{{name}}","customer":null,"houseId":"flat-roof","panels":[{{panel}}]}""", _cancellationToken);
+    }
+
     [Theory]
     [InlineData("../secret")]
     [InlineData(@"..\secret")]
@@ -220,7 +248,7 @@ public sealed class PanelCatalogTests : IDisposable
 
     public void Dispose()
     {
-        _catalog.Dispose();
+        _data.Dispose();
         _temporaryFolder.Dispose();
     }
 }

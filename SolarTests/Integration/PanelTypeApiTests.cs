@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -6,23 +7,16 @@ using SolarApi;
 
 namespace SolarTests.Integration;
 
-/// <summary>The real API with the real logic, in memory, on a temporary copy of the committed panel types.</summary>
+/// <summary>The real API with the real logic, in memory, on a temporary copy of the committed data.</summary>
 public sealed class PanelTypeApiTests : IDisposable
 {
-    private readonly TemporaryFolder _data = new();
+    private readonly TemporaryFolder _data = Repository.CopyOfData();
     private readonly WebApplicationFactory<Program> _factory = new();
     private readonly HttpClient _client;
     private readonly CancellationToken _cancellationToken = TestContext.Current.CancellationToken;
 
     public PanelTypeApiTests()
     {
-        string committed = Path.Join(RepositoryFolder(), "data", "panels");
-        Directory.CreateDirectory(Path.Join(_data.Path, "panels"));
-        foreach (string file in Directory.EnumerateFiles(committed, "*.json"))
-        {
-            File.Copy(file, Path.Join(_data.Path, "panels", Path.GetFileName(file)));
-        }
-
         _client = _factory
             .WithWebHostBuilder(builder => builder.UseSetting("DataFolder", _data.Path))
             .CreateClient();
@@ -49,7 +43,7 @@ public sealed class PanelTypeApiTests : IDisposable
             "/api/panel-types", new PanelTypeRequest("Test 500", 1100, 2000, 500, 24m, 120m), _cancellationToken);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         Assert.True(File.Exists(file));
-        Assert.False(File.Exists(Path.Join(RepositoryFolder(), "data", "panels", "test-500.json")));
+        Assert.False(File.Exists(Path.Join(Repository.Data, "panels", "test-500.json")));
 
         using HttpResponseMessage updated = await _client.PutAsJsonAsync(
             "/api/panel-types/test-500", new PanelTypeRequest("Test 510", 1100, 2000, 510, 24m, 125m), _cancellationToken);
@@ -77,6 +71,20 @@ public sealed class PanelTypeApiTests : IDisposable
         Assert.True(File.Exists(secret));
     }
 
+    [Fact]
+    public async Task DeletePanelType_UsedInACommittedProject_IsRefusedAndNamesTheProject()
+    {
+        using HttpResponseMessage response = await _client.DeleteAsync("/api/panel-types/standard-430", _cancellationToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(_cancellationToken));
+        Assert.Equal(
+            "„Standard 430“ wird im Projekt „Einfamilienhaus Huber“ verwendet und kann nicht gelöscht werden.",
+            problem.RootElement.GetProperty("detail").GetString());
+        Assert.True(File.Exists(Path.Join(_data.Path, "panels", "standard-430.json")));
+    }
+
     [Theory]
     [InlineData("/openapi/v1.json")]
     [InlineData("/scalar")]
@@ -92,16 +100,5 @@ public sealed class PanelTypeApiTests : IDisposable
         _client.Dispose();
         _factory.Dispose();
         _data.Dispose();
-    }
-
-    private static string RepositoryFolder()
-    {
-        DirectoryInfo? folder = new(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Join(folder.FullName, "SolarPlanner.slnx")))
-        {
-            folder = folder.Parent;
-        }
-
-        return folder?.FullName ?? throw new InvalidOperationException("Repository folder not found.");
     }
 }
