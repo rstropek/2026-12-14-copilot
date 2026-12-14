@@ -27,6 +27,7 @@
     "@fontsource-variable/frank-ruhl-libre": "^5.3.1",
     "@fontsource-variable/work-sans": "^5.3.1",
     "rxjs": "~7.8.0",
+    "three": "^0.187.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
@@ -37,6 +38,7 @@
     "@ng-openapi/http-resource": "^0.3.0",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
     "angular-eslint": "22.8.0",
     "eslint": "^10.14.0",
     "jsdom": "^31.0.0",

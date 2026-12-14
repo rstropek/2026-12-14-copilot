@@ -23,8 +23,8 @@ const huber: ProjectSummaryResponse = {
 };
 
 const houses: HouseResponse[] = [
-  { id: 'flat-roof', name: 'Flachdachhaus', roofFaces: [{ id: 'roof', name: 'Flachdach' }] },
-  { id: 'saddle-roof', name: 'Satteldachhaus', roofFaces: [] },
+  { id: 'flat-roof', name: 'Flachdachhaus', vertices: [], faces: [] },
+  { id: 'saddle-roof', name: 'Satteldachhaus', vertices: [], faces: [] },
 ];
 
 describe('ProjectsPage', () => {

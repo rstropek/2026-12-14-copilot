@@ -1,0 +1,29 @@
+<div class="view">
+  <canvas
+    #canvas
+    role="img"
+    [attr.aria-label]="'3D-Ansicht: ' + house().name + '. Ziehen dreht, das Mausrad zoomt.'"
+  ></canvas>
+  @if (!available()) {
+    <p class="unavailable">Die 3D-Ansicht braucht WebGL.</p>
+  }
+</div>
+
+<fieldset class="roofs">
+  <legend>Dachfläche</legend>
+  @for (roof of roofFaces(); track roof.id) {
+    <label>
+      <input
+        type="radio"
+        name="roof-face"
+        [value]="roof.id"
+        [checked]="roof.id === selectedRoofId()"
+        (change)="roofSelected.emit(roof.id)"
+      />
+      {{ roof.name }}
+      <span class="count"
+        >{{ roof.panelCount }} {{ roof.panelCount === 1 ? 'Modul' : 'Module' }}</span
+      >
+    </label>
+  }
+</fieldset>

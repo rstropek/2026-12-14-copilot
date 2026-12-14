@@ -139,6 +139,33 @@ public sealed class HouseCatalogTests : IDisposable
         }
     }
 
+    public static TheoryData<string, string, Point2[]> RoofOutlines => new()
+    {
+        { "flat-roof", "roof", [new(0, 0), new(12000, 0), new(12000, 9000), new(0, 9000)] },
+        // Rise 3000 over a run of 4000: 5000 up the slope
+        { "saddle-roof", "roof-south", [new(0, 0), new(10000, 0), new(10000, 5000), new(0, 5000)] },
+        { "saddle-roof", "roof-north", [new(0, 0), new(10000, 0), new(10000, 5000), new(0, 5000)] },
+        { "hip-roof", "roof-south", [new(0, 0), new(12000, 0), new(8000, 5000), new(4000, 5000)] },
+        { "hip-roof", "roof-east", [new(0, 0), new(8000, 0), new(4000, 5000)] },
+        { "hip-roof", "roof-west", [new(0, 0), new(8000, 0), new(4000, 5000)] },
+    };
+
+    [Theory]
+    [MemberData(nameof(RoofOutlines))]
+    public async Task Outline_OfARoofFace_HasTheEaveOnTheXAxisAndRunsUpTheSlope(string houseId, string roofId, Point2[] expected)
+    {
+        House house = await HouseAsync(houseId);
+
+        IReadOnlyList<Point2> outline = house.Outline(house.Faces.Single(face => face.Id == roofId));
+
+        Assert.Equal(expected.Length, outline.Count);
+        Assert.All(expected.Zip(outline), static pair =>
+        {
+            Assert.Equal(pair.First.X, pair.Second.X, 6);
+            Assert.Equal(pair.First.Y, pair.Second.Y, 6);
+        });
+    }
+
     public void Dispose()
     {
         _data.Dispose();

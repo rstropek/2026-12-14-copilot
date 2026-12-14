@@ -31,12 +31,16 @@ import {
 import { send } from '../core/send';
 import { toUserMessage } from '../core/user-message';
 import { validationErrors } from '../core/validation-errors';
+import { conflicts, faceOutline, panelArea } from './editor/geometry';
+import { HouseView } from './editor/house-view';
+import { PanelView } from './editor/panel-view';
+import { PanelMove, PanelPlacement, RoofEditor } from './editor/roof-editor';
 
 interface PanelDraft {
   panelTypeId: string;
   roofFaceId: string;
-  xMm: number | null;
-  yMm: number | null;
+  xMm: number;
+  yMm: number;
   orientation: PanelOrientation;
 }
 
@@ -46,11 +50,6 @@ interface ProjectDraft {
   houseId: string;
   panels: PanelDraft[];
 }
-
-const orientations: { value: PanelOrientation; label: string }[] = [
-  { value: 'Portrait', label: 'Hochformat' },
-  { value: 'Landscape', label: 'Querformat' },
-];
 
 function toDraft(project: ProjectResponse | undefined): ProjectDraft {
   return {
@@ -63,7 +62,7 @@ function toDraft(project: ProjectResponse | undefined): ProjectDraft {
 
 @Component({
   selector: 'app-project-page',
-  imports: [FormField, FormRoot, RouterLink],
+  imports: [FormField, FormRoot, RouterLink, HouseView, RoofEditor],
   templateUrl: './project-page.html',
   styleUrl: './project-page.css',
 })
@@ -76,7 +75,6 @@ export class ProjectPage {
   protected readonly project = inject(ProjectsResource).getProject(this.id);
   protected readonly houses = inject(HousesResource).listHouses();
   protected readonly panelTypes = inject(PanelTypesResource).listPanelTypes();
-  protected readonly orientations = orientations;
 
   // value() of a resource throws while it is in an error state
   protected readonly saved = computed(() =>
@@ -97,6 +95,70 @@ export class ProjectPage {
 
   protected readonly house = computed(() =>
     this.houseList().find((house) => house.id === this.draft().houseId),
+  );
+  protected readonly roofFaces = computed(
+    () => this.house()?.faces.filter((face) => face.kind === 'Roof') ?? [],
+  );
+  /** Stays on its roof face while the house stays; starts at the first roof face of another house. */
+  protected readonly selectedRoofId = linkedSignal<{ id: string }[], string | undefined>({
+    source: this.roofFaces,
+    computation: (roofs, previous) =>
+      roofs.find((roof) => roof.id === previous?.value)?.id ?? roofs[0]?.id,
+  });
+  protected readonly selectedRoof = computed(() =>
+    this.roofFaces().find((roof) => roof.id === this.selectedRoofId()),
+  );
+  private readonly outlines = computed(() => {
+    const house = this.house();
+    return new Map(
+      house ? this.roofFaces().map((roof) => [roof.id, faceOutline(house, roof)] as const) : [],
+    );
+  });
+  protected readonly selectedOutline = computed(() =>
+    this.outlines().get(this.selectedRoofId() ?? ''),
+  );
+  /** Index of a panel in the project. */
+  protected readonly selectedPanel = signal<number | undefined>(undefined);
+
+  /** The unsaved panels, as both views show them. */
+  protected readonly panelViews = computed<PanelView[]>(() => {
+    const panelTypes = new Map(this.panelTypeList().map((panelType) => [panelType.id, panelType]));
+    const panels = this.draft().panels.map((panel) => {
+      const panelType = panelTypes.get(panel.panelTypeId);
+      return { panel, panelType, area: panelType && panelArea(panel, panelType) };
+    });
+    const found = conflicts(
+      panels.map(({ panel, area }) => ({ roofFaceId: panel.roofFaceId, area })),
+      this.outlines(),
+    );
+    return panels.flatMap(({ panel, panelType, area }, index) =>
+      panelType && area
+        ? [
+            {
+              index,
+              roofFaceId: panel.roofFaceId,
+              panelTypeName: panelType.name,
+              area,
+              conflict: found.has(index),
+            },
+          ]
+        : [],
+    );
+  });
+  protected readonly roofPanelViews = computed(() =>
+    this.panelViews().filter((panel) => panel.roofFaceId === this.selectedRoofId()),
+  );
+  protected readonly conflictCount = computed(
+    () => this.panelViews().filter((panel) => panel.conflict).length,
+  );
+  /** Messages of the backend for single panels, by panel number. */
+  protected readonly panelErrors = computed(() =>
+    this.draft().panels.flatMap((_, index) => {
+      const messages = (this.projectForm.panels[index]?.().errorSummary() ?? []).map(
+        (error) => error.message ?? '',
+      );
+      return messages.length > 0 ? [{ number: index + 1, text: messages.join(' ') }] : [];
+    }),
   );
   /** A house the user chose, while asking whether its panels may be removed. */
   protected readonly pendingHouse = signal<{ id: string; name: string } | undefined>(undefined);
@@ -139,27 +201,52 @@ export class ProjectPage {
   /** Roof faces of one house mean nothing on another, so the panels go. */
   protected changeHouse(id: string): void {
     this.pendingHouse.set(undefined);
+    this.selectedPanel.set(undefined);
     this.draft.update((draft) => ({ ...draft, houseId: id, panels: [] }));
   }
 
-  protected addPanel(): void {
-    this.draft.update((draft) => {
-      const last = draft.panels.at(-1);
-      const panel: PanelDraft = {
-        panelTypeId: last?.panelTypeId ?? this.panelTypeList()[0]?.id ?? '',
-        roofFaceId: last?.roofFaceId ?? this.house()?.roofFaces[0]?.id ?? '',
-        xMm: 0,
-        yMm: 0,
-        orientation: last?.orientation ?? 'Portrait',
-      };
-      return { ...draft, panels: [...draft.panels, panel] };
-    });
+  protected selectRoof(id: string): void {
+    this.selectedRoofId.set(id);
+    this.selectedPanel.set(undefined);
   }
 
-  protected removePanel(index: number): void {
+  protected place(placement: PanelPlacement): void {
+    const roofFaceId = this.selectedRoofId();
+    if (roofFaceId === undefined) {
+      return;
+    }
+    this.selectedPanel.set(this.draft().panels.length);
+    this.draft.update((draft) => ({
+      ...draft,
+      panels: [...draft.panels, { ...placement, roofFaceId, orientation: 'Portrait' }],
+    }));
+  }
+
+  protected move({ index, xMm, yMm }: PanelMove): void {
+    this.updatePanel(index, (panel) => ({ ...panel, xMm, yMm }));
+  }
+
+  protected turn({ index, xMm, yMm }: PanelMove): void {
+    this.updatePanel(index, (panel) => ({
+      ...panel,
+      xMm,
+      yMm,
+      orientation: panel.orientation === 'Portrait' ? 'Landscape' : 'Portrait',
+    }));
+  }
+
+  protected remove(index: number): void {
+    this.selectedPanel.set(undefined);
     this.draft.update((draft) => ({
       ...draft,
       panels: draft.panels.filter((_, i) => i !== index),
+    }));
+  }
+
+  private updatePanel(index: number, change: (panel: PanelDraft) => PanelDraft): void {
+    this.draft.update((draft) => ({
+      ...draft,
+      panels: draft.panels.map((panel, i) => (i === index ? change(panel) : panel)),
     }));
   }
 
@@ -192,7 +279,7 @@ export class ProjectPage {
     }
   }
 
-  /** The backend validates; its messages are shown at the fields they belong to, also in the table. */
+  /** The backend validates; its messages are shown at the fields they belong to, panels below the editor. */
   private toFieldErrors(error: unknown): ValidationError.WithFieldTree[] {
     return Object.entries(validationErrors(error)).flatMap(([key, messages]) => {
       const fieldTree = this.fieldOf(key);
@@ -200,14 +287,16 @@ export class ProjectPage {
     });
   }
 
+  /** `panels[2]` is about the place of a panel on its roof, `panels[2].roofFaceId` about one value. */
   private fieldOf(key: string): FieldTree<unknown> | undefined {
-    const panel = /^panels\[(\d+)\]\.(\w+)$/.exec(key);
+    const panel = /^panels\[(\d+)\](?:\.(\w+))?$/.exec(key);
     if (panel) {
       const panelField = this.projectForm.panels[Number(panel[1])];
-      const property = panel[2] as keyof PanelDraft;
-      return panelField && Object.hasOwn(panelField().value(), property)
-        ? panelField[property]
-        : undefined;
+      const property = panel[2] as keyof PanelDraft | undefined;
+      if (!panelField || property === undefined) {
+        return panelField;
+      }
+      return Object.hasOwn(panelField().value(), property) ? panelField[property] : undefined;
     }
     return key === 'name' || key === 'customer' || key === 'houseId'
       ? this.projectForm[key]

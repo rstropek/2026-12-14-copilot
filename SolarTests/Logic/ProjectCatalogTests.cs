@@ -131,12 +131,65 @@ public sealed class ProjectCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task Create_CoordinatesAtTheLimits_AreAccepted()
+    public async Task Create_CoordinatesInRange_AreCheckedAgainstTheRoof()
     {
         CreateProjectResult result = await _catalog.CreateAsync(
             Draft("Haus Test", Panel with { XMm = 0, YMm = 0 }, Panel with { XMm = 100_000, YMm = 100_000 }), _cancellationToken);
 
+        ProjectRejected rejected = Rejected(result);
+        Assert.Equal(["Panels[1]"], rejected.Errors.Keys);
+        Assert.Equal(["Das Modul liegt nicht vollständig auf der Dachfläche."], rejected.Errors["Panels[1]"]);
+    }
+
+    [Fact]
+    public async Task Create_PanelsTouchingEachOtherAndTheRoofEdges_AreAccepted()
+    {
+        // roof-south is 10,000 × 5,000 mm, a Standard 430 is 1,100 × 1,750 mm
+        CreateProjectResult result = await _catalog.CreateAsync(
+            Draft("Haus Test",
+                Panel with { XMm = 0, YMm = 0 },
+                Panel with { XMm = 1100, YMm = 0 },
+                Panel with { XMm = 0, YMm = 1750, Orientation = PanelOrientation.Landscape },
+                Panel with { XMm = 8900, YMm = 3250 },
+                Panel with { RoofFaceId = "roof-north", XMm = 0, YMm = 0 }),
+            _cancellationToken);
+
         Assert.IsType<Project>(result.Value);
+    }
+
+    [Fact]
+    public async Task Create_PanelsOverlappingOrBeyondTheRoof_AreRejectedAtTheirPanels()
+    {
+        CreateProjectResult result = await _catalog.CreateAsync(
+            Draft("Haus Test",
+                Panel with { XMm = 0 },
+                Panel with { XMm = 1099 },
+                Panel with { XMm = 500, YMm = 1000 },
+                Panel with { XMm = 8901 },
+                Panel with { YMm = 3251, XMm = 5000 }),
+            _cancellationToken);
+
+        ProjectRejected rejected = Rejected(result);
+        Assert.Equal(["Panels[0]", "Panels[1]", "Panels[2]", "Panels[3]", "Panels[4]"], rejected.Errors.Keys);
+        Assert.Equal(["Das Modul überlappt die Module 2, 3."], rejected.Errors["Panels[0]"]);
+        Assert.Equal(["Das Modul überlappt die Module 1, 3."], rejected.Errors["Panels[1]"]);
+        Assert.Equal(["Das Modul überlappt die Module 1, 2."], rejected.Errors["Panels[2]"]);
+        Assert.Equal(["Das Modul liegt nicht vollständig auf der Dachfläche."], rejected.Errors["Panels[3]"]);
+        Assert.Equal(["Das Modul liegt nicht vollständig auf der Dachfläche."], rejected.Errors["Panels[4]"]);
+    }
+
+    [Fact]
+    public async Task Create_ATriangularRoof_RejectsPanelsBeyondItsSlopedEdges()
+    {
+        // roof-east of the hip roof: eave 8,000 mm, apex 5,000 mm up the slope, above the middle of the eave
+        PlacedPanelDraft fits = new("kompakt-300", "roof-east", 2000, 0, PanelOrientation.Landscape);
+
+        CreateProjectResult accepted = await _catalog.CreateAsync(new ProjectDraft("Haus A", null, "hip-roof", [fits]), _cancellationToken);
+        CreateProjectResult rejected = await _catalog.CreateAsync(
+            new ProjectDraft("Haus B", null, "hip-roof", [fits with { XMm = 1000, YMm = 500 }]), _cancellationToken);
+
+        Assert.IsType<Project>(accepted.Value);
+        Assert.Equal(["Panels[0]"], Assert.IsType<ProjectRejected>(rejected.Value).Errors.Keys);
     }
 
     [Fact]
@@ -193,7 +246,7 @@ public sealed class ProjectCatalogTests : IDisposable
     [Fact]
     public async Task Update_ReplacesEverythingButKeepsId()
     {
-        await _catalog.CreateAsync(Draft("Haus Test", Panel, Panel), _cancellationToken);
+        await _catalog.CreateAsync(Draft("Haus Test", Panel, Panel with { RoofFaceId = "roof-north" }), _cancellationToken);
 
         UpdateProjectResult result = await _catalog.UpdateAsync(
             "haus-test", new ProjectDraft("Haus Neu", null, "flat-roof", [Panel with { RoofFaceId = "roof" }]), _cancellationToken);
@@ -256,8 +309,8 @@ public sealed class ProjectCatalogTests : IDisposable
     [Fact]
     public async Task List_ShowsHouseNameAndNumberAndPowerOfPanels_SortedByName()
     {
-        PlacedPanelDraft premium = Panel with { PanelTypeId = "premium-460" };
-        await _catalog.CreateAsync(Draft("Zweites Haus", Panel, Panel, premium), _cancellationToken);
+        PlacedPanelDraft premium = Panel with { PanelTypeId = "premium-460", XMm = 2700 };
+        await _catalog.CreateAsync(Draft("Zweites Haus", Panel, Panel with { XMm = 1600 }, premium), _cancellationToken);
         await _catalog.CreateAsync(new ProjectDraft("erstes Haus", null, "hip-roof", []), _cancellationToken);
 
         IReadOnlyList<ProjectSummary> projects = await _catalog.ListAsync(_cancellationToken);

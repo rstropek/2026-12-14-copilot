@@ -1,0 +1,135 @@
+<ul class="palette" aria-label="Module: auf das Dach ziehen oder klicken">
+  @for (panelType of panelTypes(); track panelType.id) {
+    <li>
+      <button
+        type="button"
+        class="secondary"
+        (pointerdown)="startPlace($event, panelType)"
+        (pointermove)="continuePlace($event)"
+        (pointerup)="endPlace($event)"
+        (pointercancel)="endPlace($event)"
+        (click)="addAtFreeSpot(panelType)"
+      >
+        <span class="name">{{ panelType.name }}</span>
+        <span class="details">
+          {{ panelType.widthMm | number }} × {{ panelType.heightMm | number }} mm ·
+          {{ panelType.powerWp | number }} Wp
+        </span>
+      </button>
+    </li>
+  }
+</ul>
+
+<div class="roof">
+  <!-- Keyboard: Tab to a panel, arrows move it, R turns it, Delete removes it -->
+  <svg
+    #svg
+    tabindex="0"
+    role="group"
+    [attr.aria-label]="'Dachfläche ' + roofName() + ' von außen, Traufe unten'"
+    [attr.viewBox]="view().viewBox"
+    [attr.font-size]="view().fontSize"
+    (pointerdown)="deselect($event)"
+    (keydown)="onKeydown($event)"
+  >
+    <defs>
+      <pattern
+        id="roof-grid"
+        patternUnits="userSpaceOnUse"
+        [attr.width]="gridMm * 20"
+        [attr.height]="gridMm * 20"
+      >
+        <path class="grid-line" [attr.d]="'M ' + gridMm * 20 + ' 0 H 0 V ' + gridMm * 20" />
+      </pattern>
+    </defs>
+    <polygon class="roof" [attr.points]="view().points" />
+    <polygon class="roof grid" [attr.points]="view().points" />
+
+    @for (dimension of view().dimensions; track $index) {
+      <text
+        class="dimension"
+        [attr.x]="dimension.label.x"
+        [attr.y]="-dimension.label.y"
+        [attr.transform]="dimension.transform"
+      >
+        {{ dimension.lengthMm | number: '1.0-0' }} mm
+      </text>
+    }
+    @if (view().height; as height) {
+      <text
+        class="dimension"
+        [attr.x]="height.x"
+        [attr.y]="-height.y"
+        [attr.transform]="'rotate(-90 ' + height.x + ' ' + -height.y + ')'"
+      >
+        Höhe {{ height.lengthMm | number: '1.0-0' }} mm
+      </text>
+    }
+
+    @for (panel of panels(); track panel.index) {
+      <g
+        class="panel"
+        [class.selected]="panel.index === selectedIndex()"
+        [class.conflict]="panel.conflict"
+      >
+        <rect
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="
+            'Modul ' +
+            (panel.index + 1) +
+            ': ' +
+            panel.panelTypeName +
+            (panel.conflict ? ', überlappt oder liegt nicht ganz auf dem Dach' : '')
+          "
+          [attr.aria-pressed]="panel.index === selectedIndex()"
+          [attr.x]="panel.area.x"
+          [attr.y]="-(panel.area.y + panel.area.height)"
+          [attr.width]="panel.area.width"
+          [attr.height]="panel.area.height"
+          (focus)="selected.emit(panel.index)"
+          (pointerdown)="startMove($event, panel)"
+          (pointermove)="continueMove($event)"
+          (pointerup)="endDrag()"
+          (pointercancel)="endDrag()"
+        />
+        <text
+          [attr.x]="panel.area.x + panel.area.width / 2"
+          [attr.y]="-(panel.area.y + panel.area.height / 2)"
+        >
+          {{ panel.index + 1 }}
+        </text>
+      </g>
+    }
+
+    @if (preview(); as area) {
+      <rect
+        class="preview"
+        [attr.x]="area.x"
+        [attr.y]="-(area.y + area.height)"
+        [attr.width]="area.width"
+        [attr.height]="area.height"
+      />
+    }
+  </svg>
+</div>
+
+<div class="toolbar">
+  <p class="selection" aria-live="polite">
+    @if (selectedPanel(); as panel) {
+      Modul {{ panel.index + 1 }}: {{ panel.panelTypeName }}, x {{ panel.area.x | number }} mm, y
+      {{ panel.area.y | number }} mm
+      @if (panel.conflict) {
+        <span class="conflict-text">– überlappt oder liegt nicht ganz auf dem Dach</span>
+      }
+    } @else {
+      Modul ziehen oder anklicken: R dreht, Entf entfernt, Pfeiltasten verschieben.
+    }
+  </p>
+  <button type="button" class="secondary" [disabled]="!selectedPanel()" (click)="turn()">
+    Drehen
+  </button>
+  <button type="button" class="secondary" [disabled]="!selectedPanel()" (click)="remove()">
+    Entfernen
+  </button>
+</div>

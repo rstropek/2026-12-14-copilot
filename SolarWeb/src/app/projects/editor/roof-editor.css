@@ -1,0 +1,128 @@
+:host {
+  display: grid;
+  grid-template-columns: var(--width-side-panel) 1fr;
+  grid-template-rows: var(--height-editor-view) auto;
+  gap: var(--space-4);
+}
+
+.palette {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.palette button {
+  display: grid;
+  width: 100%;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: start;
+  cursor: grab;
+  touch-action: none;
+}
+
+.palette .name {
+  font-weight: 500;
+}
+
+.palette .details {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.roof {
+  min-width: 0;
+  border-radius: var(--corner-radius);
+  background: var(--color-surface);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.roof polygon {
+  fill: var(--color-roof);
+  stroke: var(--color-edge);
+  stroke-width: var(--line-width-strong);
+  vector-effect: non-scaling-stroke;
+}
+
+.roof polygon.grid {
+  fill: url(#roof-grid);
+}
+
+.grid-line {
+  fill: none;
+  stroke: var(--color-roof-alternate);
+  stroke-width: var(--line-width);
+  vector-effect: non-scaling-stroke;
+}
+
+text {
+  fill: var(--color-text);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.panel rect {
+  fill: var(--color-panel);
+  stroke: var(--color-surface);
+  stroke-width: var(--line-width);
+  vector-effect: non-scaling-stroke;
+  cursor: move;
+}
+
+.panel text {
+  fill: var(--color-panel-text);
+}
+
+.panel.selected rect {
+  fill: var(--color-panel-selected);
+  stroke: var(--color-roof-selected);
+  stroke-width: var(--line-width-selected);
+}
+
+.panel.conflict rect {
+  fill: var(--color-panel-conflict);
+  fill-opacity: 0.85;
+}
+
+.panel rect:focus {
+  outline: none;
+}
+
+.preview {
+  fill: var(--color-panel-selected);
+  fill-opacity: 0.5;
+  stroke: var(--color-panel);
+  stroke-dasharray: var(--space-1);
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.toolbar {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.selection {
+  flex: 1;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.conflict-text {
+  color: var(--color-error);
+}

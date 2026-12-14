@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 using SolarApi;
 
+using SolarLogic.Houses;
 using SolarLogic.Projects;
 
 namespace SolarTests.Integration;
@@ -25,15 +26,17 @@ public sealed class ProjectApiTests : IDisposable
     }
 
     [Fact]
-    public async Task ListHouses_ReturnsTheCommittedHousesWithTheirRoofFaces()
+    public async Task ListHouses_ReturnsTheCommittedHousesWithTheir3DModels()
     {
-        HouseResponse[]? houses = await _client.GetFromJsonAsync<HouseResponse[]>("/api/houses", _cancellationToken);
+        HouseResponse[]? houses = await _client.GetFromJsonAsync<HouseResponse[]>("/api/houses", TestJson.Options, _cancellationToken);
 
         Assert.NotNull(houses);
         Assert.Equal(Directory.GetFiles(Path.Join(_data.Path, "houses"), "*.json").Length, houses.Length);
-        Assert.Equal(
-            [new RoofFaceResponse("roof-south", "Dach Süd"), new RoofFaceResponse("roof-north", "Dach Nord")],
-            houses.Single(static h => h.Id == "saddle-roof").RoofFaces);
+        HouseResponse saddleRoof = houses.Single(static h => h.Id == "saddle-roof");
+        Assert.Equal([10000, 4000, 6000], saddleRoof.Vertices[9]);
+        HouseFaceResponse roofSouth = saddleRoof.Faces.Single(static f => f.Id == "roof-south");
+        Assert.Equal(("Dach Süd", FaceKind.Roof), (roofSouth.Name, roofSouth.Kind));
+        Assert.Equal([4, 5, 9, 8], roofSouth.Vertices);
     }
 
     [Fact]
@@ -76,7 +79,7 @@ public sealed class ProjectApiTests : IDisposable
         Assert.False(File.Exists(Path.Join(Repository.Data, "projects", "test-projekt.json")));
 
         using HttpResponseMessage updated = await _client.PutAsJsonAsync(
-            "/api/projects/test-projekt", new ProjectRequest("Test Projekt", "Kunde", "flat-roof", [panel, panel]), TestJson.Options, _cancellationToken);
+            "/api/projects/test-projekt", new ProjectRequest("Test Projekt", "Kunde", "flat-roof", [panel, panel with { YMm = 1150 }]), TestJson.Options, _cancellationToken);
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
         ProjectSummaryResponse[]? projects = await _client.GetFromJsonAsync<ProjectSummaryResponse[]>("/api/projects", _cancellationToken);
         Assert.Equal(
@@ -105,6 +108,24 @@ public sealed class ProjectApiTests : IDisposable
         Assert.Equal(
             ["panels[1].panelTypeId", "panels[2].roofFaceId"],
             problem.RootElement.GetProperty("errors").EnumerateObject().Select(static e => e.Name));
+    }
+
+    [Fact]
+    public async Task UpdateProject_OverlappingPanels_Returns400AtThePanels()
+    {
+        ProjectRequest request = new("Einfamilienhaus Huber", null, "saddle-roof",
+        [
+            new PlacedPanelRequest("standard-430", "roof-south", 0, 0, PanelOrientation.Portrait),
+            new PlacedPanelRequest("standard-430", "roof-south", 1050, 0, PanelOrientation.Portrait),
+        ]);
+
+        using HttpResponseMessage response = await _client.PutAsJsonAsync("/api/projects/einfamilienhaus-huber", request, TestJson.Options, _cancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(_cancellationToken));
+        JsonElement errors = problem.RootElement.GetProperty("errors");
+        Assert.Equal(["panels[0]", "panels[1]"], errors.EnumerateObject().Select(static e => e.Name));
+        Assert.Equal("Das Modul überlappt Modul 1.", errors.GetProperty("panels[1]")[0].GetString());
     }
 
     [Fact]

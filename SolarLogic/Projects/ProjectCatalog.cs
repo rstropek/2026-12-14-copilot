@@ -93,7 +93,7 @@ public sealed class ProjectCatalog(DataFolder data) : IProjectCatalog
             draft,
             otherProjects.Select(static p => p.Item.Name),
             [.. houses.Select(static file => file.Item.WithId(file.Id))],
-            panelTypes.Select(static file => file.Id).ToHashSet(StringComparer.Ordinal));
+            panelTypes.ToDictionary(static file => file.Id, static file => file.Item, StringComparer.Ordinal));
     }
 
     private async Task<Project> WriteAsync(string id, ProjectData project, CancellationToken cancellationToken)
