@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'rechner' },
+  { path: '', pathMatch: 'full', redirectTo: 'module' },
   {
-    path: 'rechner',
-    title: 'Rechner – Solarplaner',
-    loadComponent: () => import('./calculator/calculator-page').then((m) => m.CalculatorPage),
+    path: 'module',
+    title: 'Module – Solarplaner',
+    loadComponent: () => import('./panels/panels-page').then((m) => m.PanelsPage),
   },
 ];

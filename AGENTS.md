@@ -9,7 +9,7 @@ Desktop only. The UI is German; code, comments and docs are English. All busines
 | `SolarApi/` | Minimal API, thin endpoints. The build writes `openapi/solar-api.json` |
 | `SolarTests/` | `Logic/` unit tests, `Api/` endpoints with mocked logic, `Integration/` real API in memory |
 | `SolarWeb/` | Angular app, component tests next to the code, Playwright tests in `e2e/` |
-| `data/` | Application data as JSON files, there is no database. `houses/README.md` explains the 3D geometry |
+| `data/` | Application data as JSON files, there is no database. `houses/README.md` explains the 3D geometry.<br>The API reads the setting `DataFolder`; tests, including e2e, set it to a temporary copy and never write `data/` |
 
 ## Commands
 
@@ -27,7 +27,7 @@ cd SolarWeb && npm run format      # format web files
 - Done means `dotnet run qa.cs` ends with `QA GREEN`. Fix the code; do not suppress findings or weaken rules.
 - After an API change run `dotnet build`, then `npm run generate:api`. Never write API types or URLs by hand in `SolarWeb`.
 - Logic returns expected outcomes (not found, rejected, in use) as a C# 15 `union`, not as exceptions, null or bool.
-  Callers use a `switch` expression without `_` or `null` arm, so a new case breaks the build. Pattern: `AddResult.cs`.
+  Callers use a `switch` expression without `_` or `null` arm, so a new case breaks the build. Pattern: `PanelTypeResults.cs`.
   Unions stay inside the backend; endpoints map them to `TypedResults`.
 - Extension members are written in C# 14 `extension(...)` blocks, never with a `this` parameter. Only extend types we
   do not own; everything else is a normal member.

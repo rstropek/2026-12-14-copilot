@@ -1,0 +1,172 @@
+<h1 id="panels-heading">Module</h1>
+@if (errorMessage(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+<p role="status">{{ status() }}</p>
+
+<div class="layout">
+  <table aria-labelledby="panels-heading">
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col" class="number">Höhe (mm)</th>
+        <th scope="col" class="number">Breite (mm)</th>
+        <th scope="col" class="number">Leistung (Wp)</th>
+        <th scope="col" class="number">Wirkungsgrad (%)</th>
+        <th scope="col" class="number">Gewicht (kg)</th>
+        <th scope="col" class="number">Preis netto (€)</th>
+        <th scope="col">Aktionen</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (panelType of panelTypes.value() ?? []; track panelType.id) {
+        <tr [class.selected]="editing()?.id === panelType.id">
+          <th scope="row">{{ panelType.name }}</th>
+          <td class="number">{{ panelType.heightMm | number }}</td>
+          <td class="number">{{ panelType.widthMm | number }}</td>
+          <td class="number">{{ panelType.powerWp | number }}</td>
+          <td class="number">{{ panelType.efficiencyPercent | number: '1.1-1' }}</td>
+          <td class="number">{{ panelType.weightKg | number: '1.1-1' }}</td>
+          <td class="number">{{ panelType.priceEur | number: '1.2-2' }}</td>
+          <td>
+            @if (pendingDelete()?.id === panelType.id) {
+              <p>Wirklich löschen?</p>
+            }
+            <div class="actions">
+              @if (pendingDelete()?.id === panelType.id) {
+                <button type="button" #confirmDelete (click)="remove(panelType)">
+                  Ja, löschen
+                </button>
+                <button type="button" class="secondary" (click)="pendingDelete.set(undefined)">
+                  Abbrechen
+                </button>
+              } @else {
+                <button type="button" class="secondary" (click)="startEdit(panelType)">
+                  Bearbeiten
+                </button>
+                <button type="button" class="secondary" (click)="pendingDelete.set(panelType)">
+                  Löschen
+                </button>
+              }
+            </div>
+          </td>
+        </tr>
+      } @empty {
+        @if (!panelTypes.isLoading()) {
+          <tr>
+            <td colspan="8">Es sind noch keine Module angelegt.</td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+
+  <form [formRoot]="panelForm" aria-labelledby="form-heading">
+    <h2 id="form-heading">
+      @if (editing(); as panelType) {
+        {{ panelType.name }} bearbeiten
+      } @else {
+        Neues Modul
+      }
+    </h2>
+
+    <label>
+      Name
+      <input
+        type="text"
+        [formField]="panelForm.name"
+        aria-describedby="name-errors"
+        [attr.aria-invalid]="panelForm.name().invalid()"
+      />
+    </label>
+    <span id="name-errors" class="field-errors">
+      @for (error of panelForm.name().errors(); track $index) {
+        {{ error.message }}
+      }
+    </span>
+
+    <label>
+      Breite (mm)
+      <input
+        type="number"
+        [formField]="panelForm.widthMm"
+        aria-describedby="width-errors"
+        [attr.aria-invalid]="panelForm.widthMm().invalid()"
+      />
+    </label>
+    <span id="width-errors" class="field-errors">
+      @for (error of panelForm.widthMm().errors(); track $index) {
+        {{ error.message }}
+      }
+    </span>
+
+    <label>
+      Höhe (mm)
+      <input
+        type="number"
+        [formField]="panelForm.heightMm"
+        aria-describedby="height-errors"
+        [attr.aria-invalid]="panelForm.heightMm().invalid()"
+      />
+    </label>
+    <span id="height-errors" class="field-errors">
+      @for (error of panelForm.heightMm().errors(); track $index) {
+        {{ error.message }}
+      }
+    </span>
+
+    <label>
+      Leistung (Wp)
+      <input
+        type="number"
+        [formField]="panelForm.powerWp"
+        aria-describedby="power-errors"
+        [attr.aria-invalid]="panelForm.powerWp().invalid()"
+      />
+    </label>
+    <span id="power-errors" class="field-errors">
+      @for (error of panelForm.powerWp().errors(); track $index) {
+        {{ error.message }}
+      }
+    </span>
+
+    <label>
+      Gewicht (kg)
+      <input
+        type="number"
+        step="0.1"
+        [formField]="panelForm.weightKg"
+        aria-describedby="weight-errors"
+        [attr.aria-invalid]="panelForm.weightKg().invalid()"
+      />
+    </label>
+    <span id="weight-errors" class="field-errors">
+      @for (error of panelForm.weightKg().errors(); track $index) {
+        {{ error.message }}
+      }
+    </span>
+
+    <label>
+      Preis netto (€)
+      <input
+        type="number"
+        step="0.01"
+        [formField]="panelForm.priceEur"
+        aria-describedby="price-errors"
+        [attr.aria-invalid]="panelForm.priceEur().invalid()"
+      />
+    </label>
+    <span id="price-errors" class="field-errors">
+      @for (error of panelForm.priceEur().errors(); track $index) {
+        {{ error.message }}
+      }
+    </span>
+
+    <div class="buttons">
+      <button type="submit" [disabled]="panelForm().submitting()">Speichern</button>
+      @if (editing()) {
+        <button type="button" class="secondary" (click)="startNew()">Neues Modul</button>
+      }
+    </div>
+  </form>
+</div>

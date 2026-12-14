@@ -21,6 +21,7 @@
   --color-text: var(--earth-grey);
   --color-text-secondary: var(--earth-grey-700);
   --color-divider: var(--earth-grey-200);
+  --color-selected: var(--earth-grey-50);
   --color-control-border: var(--earth-grey-600);
   --color-action: var(--lifeblood-red);
   --color-action-hover: var(--lifeblood-red-600);
@@ -42,4 +43,5 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
   --corner-radius: 6px;
+  --width-side-panel: 22rem;
 }

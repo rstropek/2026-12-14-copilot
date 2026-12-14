@@ -5,44 +5,52 @@
     "version": "1.0.0"
   },
   "paths": {
-    "/api/calculator/sum": {
+    "/api/panel-types": {
       "get": {
         "tags": [
-          "Calculator"
+          "PanelTypes"
         ],
-        "summary": "Adds two whole numbers.",
-        "operationId": "GetSum",
-        "parameters": [
-          {
-            "name": "a",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "maximum": 1000000,
-              "minimum": -1000000,
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "b",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "maximum": 1000000,
-              "minimum": -1000000,
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
+        "summary": "Lists all panel types, sorted by name.",
+        "operationId": "ListPanelTypes",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SumResponse"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PanelTypeResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "PanelTypes"
+        ],
+        "summary": "Creates a panel type. The id is derived from the name and never changes.",
+        "operationId": "CreatePanelType",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelTypeResponse"
                 }
               }
             }
@@ -56,6 +64,117 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/panel-types/{id}": {
+      "get": {
+        "tags": [
+          "PanelTypes"
+        ],
+        "summary": "Gets one panel type.",
+        "operationId": "GetPanelType",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelTypeResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "PanelTypes"
+        ],
+        "summary": "Changes a panel type. The id stays the same, even if the name changes.",
+        "operationId": "UpdatePanelType",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PanelTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelTypeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "PanelTypes"
+        ],
+        "summary": "Deletes a panel type.",
+        "operationId": "DeletePanelType",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
           }
         }
       }
@@ -108,34 +227,112 @@
           }
         }
       },
-      "SumResponse": {
+      "PanelTypeRequest": {
         "required": [
-          "a",
-          "b",
-          "sum"
+          "name",
+          "widthMm",
+          "heightMm",
+          "powerWp",
+          "weightKg",
+          "priceEur"
         ],
         "type": "object",
         "properties": {
-          "a": {
-            "type": "integer",
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "widthMm": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
-          "b": {
-            "type": "integer",
+          "heightMm": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
-          "sum": {
-            "type": "integer",
+          "powerWp": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
+          },
+          "weightKg": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "priceEur": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         },
-        "description": "Response of `GET /api/calculator/sum`."
+        "description": "Values of a panel type for create and update. Missing values are reported by the validation."
+      },
+      "PanelTypeResponse": {
+        "required": [
+          "id",
+          "name",
+          "widthMm",
+          "heightMm",
+          "powerWp",
+          "weightKg",
+          "priceEur",
+          "efficiencyPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "widthMm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "heightMm": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "powerWp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "priceEur": {
+            "type": "number",
+            "format": "double"
+          },
+          "efficiencyPercent": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A panel type. `EfficiencyPercent` is calculated, with one decimal."
       }
     }
   },
   "tags": [
     {
-      "name": "Calculator"
+      "name": "PanelTypes"
     }
   ]
 }

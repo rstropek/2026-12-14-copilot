@@ -4,7 +4,7 @@ using Scalar.AspNetCore;
 
 using SolarApi;
 
-using SolarLogic.Calculation;
+using SolarLogic.Panels;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -18,7 +18,14 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
 });
 
-builder.Services.AddSingleton<ICalculator, Calculator>();
+// DataFolder is relative to the content root (the SolarApi folder). Tests point it to a temporary folder.
+builder.Services.AddSingleton<IPanelCatalog>(static services =>
+{
+    string dataFolder = services.GetRequiredService<IConfiguration>()["DataFolder"]
+        ?? throw new InvalidOperationException("The setting DataFolder is missing.");
+    string contentRoot = services.GetRequiredService<IHostEnvironment>().ContentRootPath;
+    return new PanelCatalog(Path.Combine(Path.GetFullPath(dataFolder, contentRoot), "panels"));
+});
 
 WebApplication app = builder.Build();
 
@@ -38,6 +45,6 @@ if (app.Environment.IsDevelopment())
 }
 
 RouteGroupBuilder api = app.MapGroup("/api");
-api.MapCalculatorEndpoints();
+api.MapPanelTypeEndpoints();
 
 await app.RunAsync();
