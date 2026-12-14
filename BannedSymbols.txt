@@ -1,0 +1,11 @@
+P:System.DateTime.Now;Inject TimeProvider and call GetUtcNow() so tests can control time
+P:System.DateTime.UtcNow;Inject TimeProvider and call GetUtcNow() so tests can control time
+P:System.DateTime.Today;Inject TimeProvider and call GetUtcNow() so tests can control time
+P:System.DateTimeOffset.Now;Inject TimeProvider and call GetUtcNow() so tests can control time
+P:System.DateTimeOffset.UtcNow;Inject TimeProvider and call GetUtcNow() so tests can control time
+M:System.Math.Round(System.Decimal);Pass MidpointRounding explicitly: Math.Round(value, digits, MidpointRounding.AwayFromZero)
+M:System.Math.Round(System.Decimal,System.Int32);Pass MidpointRounding explicitly: Math.Round(value, digits, MidpointRounding.AwayFromZero)
+M:System.Math.Round(System.Double);Pass MidpointRounding explicitly, and use decimal for money
+M:System.Math.Round(System.Double,System.Int32);Pass MidpointRounding explicitly, and use decimal for money
+M:System.Decimal.Round(System.Decimal);Pass MidpointRounding explicitly: decimal.Round(value, digits, MidpointRounding.AwayFromZero)
+M:System.Decimal.Round(System.Decimal,System.Int32);Pass MidpointRounding explicitly: decimal.Round(value, digits, MidpointRounding.AwayFromZero)

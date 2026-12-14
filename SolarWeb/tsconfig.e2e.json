@@ -1,0 +1,9 @@
+/* Node-side files: Playwright tests and tool configuration (type-checked by ESLint). */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["e2e/**/*.ts", "playwright.config.ts"]
+}

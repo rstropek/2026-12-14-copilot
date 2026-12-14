@@ -1,0 +1,21 @@
+{
+  "id": "flat-roof",
+  "name": "Flachdachhaus",
+  "vertices": [
+    [0, 0, 0],
+    [12000, 0, 0],
+    [12000, 9000, 0],
+    [0, 9000, 0],
+    [0, 0, 6000],
+    [12000, 0, 6000],
+    [12000, 9000, 6000],
+    [0, 9000, 6000]
+  ],
+  "faces": [
+    { "id": "wall-south", "name": "Wand Süd", "kind": "Wall", "vertices": [0, 1, 5, 4] },
+    { "id": "wall-east", "name": "Wand Ost", "kind": "Wall", "vertices": [1, 2, 6, 5] },
+    { "id": "wall-north", "name": "Wand Nord", "kind": "Wall", "vertices": [2, 3, 7, 6] },
+    { "id": "wall-west", "name": "Wand West", "kind": "Wall", "vertices": [3, 0, 4, 7] },
+    { "id": "roof", "name": "Flachdach", "kind": "Roof", "vertices": [4, 5, 6, 7] }
+  ]
+}

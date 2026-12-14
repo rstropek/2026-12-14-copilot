@@ -1,0 +1,6 @@
+/src/app/api/generated/
+/package-lock.json
+/.angular/
+/dist/
+/test-results/
+/playwright-report/

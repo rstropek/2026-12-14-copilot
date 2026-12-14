@@ -1,0 +1,49 @@
+{
+  "name": "solar-web",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "generate:api": "ng-openapi -c openapi.config.mjs",
+    "prestart": "npm run generate:api",
+    "start": "ng serve",
+    "prebuild": "npm run generate:api",
+    "build": "ng build",
+    "pretest": "npm run generate:api",
+    "test": "ng test --watch=false",
+    "prelint": "npm run generate:api",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "eslint . --fix && prettier --write .",
+    "e2e": "playwright test"
+  },
+  "private": true,
+  "packageManager": "npm@11.21.3",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@fontsource-variable/frank-ruhl-libre": "^5.3.1",
+    "@fontsource-variable/work-sans": "^5.3.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
+    "@ng-openapi/http-resource": "^0.3.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.14.0",
+    "jsdom": "^31.0.0",
+    "ng-openapi": "^0.6.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.0.0"
+  }
+}

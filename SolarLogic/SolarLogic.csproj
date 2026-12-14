@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Business logic. No ASP.NET Core here. -->
+
+</Project>

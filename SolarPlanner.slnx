@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="SolarApi/SolarApi.csproj" />
+  <Project Path="SolarLogic/SolarLogic.csproj" />
+  <Project Path="SolarTests/SolarTests.csproj" />
+</Solution>

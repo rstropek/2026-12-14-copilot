@@ -1,0 +1,141 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "SolarApi | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/calculator/sum": {
+      "get": {
+        "tags": [
+          "Calculator"
+        ],
+        "summary": "Adds two whole numbers.",
+        "operationId": "GetSum",
+        "parameters": [
+          {
+            "name": "a",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "maximum": 1000000,
+              "minimum": -1000000,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "b",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "maximum": 1000000,
+              "minimum": -1000000,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SumResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "SumResponse": {
+        "required": [
+          "a",
+          "b",
+          "sum"
+        ],
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "b": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sum": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "Response of `GET /api/calculator/sum`."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Calculator"
+    }
+  ]
+}

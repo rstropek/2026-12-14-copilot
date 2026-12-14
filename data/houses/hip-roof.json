@@ -1,0 +1,26 @@
+{
+  "id": "hip-roof",
+  "name": "Walmdachhaus",
+  "vertices": [
+    [0, 0, 0],
+    [12000, 0, 0],
+    [12000, 8000, 0],
+    [0, 8000, 0],
+    [0, 0, 3000],
+    [12000, 0, 3000],
+    [12000, 8000, 3000],
+    [0, 8000, 3000],
+    [4000, 4000, 6000],
+    [8000, 4000, 6000]
+  ],
+  "faces": [
+    { "id": "wall-south", "name": "Wand Süd", "kind": "Wall", "vertices": [0, 1, 5, 4] },
+    { "id": "wall-east", "name": "Wand Ost", "kind": "Wall", "vertices": [1, 2, 6, 5] },
+    { "id": "wall-north", "name": "Wand Nord", "kind": "Wall", "vertices": [2, 3, 7, 6] },
+    { "id": "wall-west", "name": "Wand West", "kind": "Wall", "vertices": [3, 0, 4, 7] },
+    { "id": "roof-south", "name": "Dach Süd", "kind": "Roof", "vertices": [4, 5, 9, 8] },
+    { "id": "roof-east", "name": "Dach Ost", "kind": "Roof", "vertices": [5, 6, 9] },
+    { "id": "roof-north", "name": "Dach Nord", "kind": "Roof", "vertices": [6, 7, 8, 9] },
+    { "id": "roof-west", "name": "Dach West", "kind": "Roof", "vertices": [7, 4, 8] }
+  ]
+}
